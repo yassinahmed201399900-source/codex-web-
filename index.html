@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CODEX | تصميم وبرمجة المواقع - بحد أدنى 5,000 جنيه</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #060913;
+            --bg-card: rgba(13, 19, 36, 0.88);
+            --border-card: rgba(99, 102, 241, 0.25);
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-main);
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* إضاءات خلفية هادئة */
+        .ambient-glow {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(130px);
+            opacity: 0.22;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* صناديق زجاجية داكنة */
+        .codex-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-card);
+            box-shadow: 0 22px 45px -15px rgba(0, 0, 0, 0.78);
+        }
+
+        /* تنسيق صورة عمر معتز كـ PNG cutout بدون خلفية صندوقية مزعجة */
+        .omar-cutout-frame {
+            background: radial-gradient(circle at 50% 40%, rgba(139, 92, 246, 0.22), rgba(6, 9, 19, 0.94) 78%);
+            position: relative;
+        }
+
+        .omar-cutout-frame img {
+            mix-blend-mode: lighten;
+            filter: contrast(1.08) saturate(1.06) drop-shadow(0 14px 20px rgba(0, 0, 0, 0.88));
+            transition: transform 0.35s ease;
+        }
+
+        .omar-cutout-frame:hover img {
+            transform: translateY(-3px) scale(1.03);
+        }
+
+        /* شريط تمرير عدد الصفحات (1 إلى 50 + خيار لا أعرف في النهاية) */
+        input[type="range"].codex-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 10px;
+            border-radius: 9999px;
+            background: #1e293b;
+            outline: none;
+        }
+
+        input[type="range"].codex-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #6366f1;
+            border: 3px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 14px rgba(99, 102, 241, 0.75);
+        }
+
+        input[type="range"].codex-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #6366f1;
+            border: 3px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 14px rgba(99, 102, 241, 0.75);
+        }
+
+        /* إشعار عائم بسيط */
+        #toast-banner {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        /* ورقة التصدير إلى PDF بنفس شكل الموقع الداكن */
+        #pdf-export-sheet {
+            display: none;
+        }
+
+        @media print {
+            body > :not(#pdf-export-sheet) {
+                display: none !important;
+            }
+
+            #pdf-export-sheet {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                min-height: 100vh !important;
+                background: #060913 !important;
+                color: #f8fafc !important;
+                padding: 18px !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- إشعار منبثق -->
+    <div id="toast-banner" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4">
+        <div id="toast-text" class="bg-slate-900 border border-indigo-400/50 text-white px-5 py-3 rounded-2xl shadow-2xl text-sm font-bold flex items-center gap-2.5"></div>
+    </div>
+
+    <!-- إضاءات خلفية -->
+    <div class="ambient-glow w-96 h-96 bg-indigo-600 top-10 right-0"></div>
+    <div class="ambient-glow w-96 h-96 bg-emerald-500 top-1/3 left-0"></div>
+    <div class="ambient-glow w-96 h-96 bg-violet-600 bottom-20 right-1/4"></div>
+
+    <!-- الشريط العلوي (Header) -->
+    <header class="sticky top-0 z-40 bg-[#060913]/90 backdrop-blur-xl border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+            <!-- شعار وصورة شركة CODEX -->
+            <a href="#home" class="flex items-center gap-3 shrink-0 group">
+                <div class="w-12 h-12 rounded-2xl overflow-hidden border-2 border-indigo-500/50 bg-slate-900 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <img
+                        src="./codex.jpg"
+                        data-fallback="codex-badge"
+                        alt="شعار شركة CODEX"
+                        class="w-full h-full object-cover"
+                        onerror="handleImgError(this)"
+                    >
+                </div>
+                <div>
+                    <div class="text-xl font-black tracking-wide text-white flex items-center gap-2">
+                        <span>CODEX</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">حد أدنى 5,000 ج.م</span>
+                    </div>
+                    <p class="text-xs text-slate-400">تصميم وبرمجة المواقع • بدون سيرفرات</p>
+                </div>
+            </a>
+
+            <!-- روابط التنقل -->
+            <nav class="hidden md:flex items-center gap-5 text-sm font-bold text-slate-300">
+                <a href="#calculator" class="hover:text-indigo-400 transition-colors">حاسبة التكلفة</a>
+                <a href="#comparison" class="hover:text-indigo-400 transition-colors">مقارنة الباقات</a>
+                <a href="#team" class="hover:text-indigo-400 transition-colors">ياسين وعمر معتز</a>
+                <a href="#policy" class="hover:text-indigo-400 transition-colors">سياسة العمل</a>
+                <a href="#order-form" class="hover:text-emerald-400 transition-colors">طلب موقع</a>
+            </nav>
+
+            <!-- زر تواصل سريع مع ياسين -->
+            <div class="flex items-center gap-2.5">
+                <a href="https://wa.me/201202060125?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%8A%D8%A7%D8%B3%D9%8A%D9%86%20%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B7%D9%84%D8%A8%20%D9%85%D9%88%D9%82%D8%B9%20%D9%85%D9%86%20%D8%B4%D8%B1%D9%83%D8%A9%20CODEX."
+                   target="_blank" rel="noopener noreferrer"
+                   class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-all shadow-lg shadow-emerald-500/20">
+                    تواصل مع ياسين
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main id="home" class="relative z-10">
+
+        <!-- القسم الرئيسي (Hero) -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <!-- النصوص التعريفية -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="inline-flex flex-wrap items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs sm:text-sm font-bold">
+                        <span>شركة CODEX للبرمجة وتطوير المواقع</span>
+                        <span>•</span>
+                        <span class="text-emerald-300">الحد الأدنى لأي موقع: 5,000 جنيه مصري</span>
+                    </div>
+
+                    <h1 class="text-3xl sm:text-5xl font-black leading-tight text-white">
+                        اطلب موقعك الآن من شركة <span class="text-indigo-400">CODEX</span> — نعمل لك كل حاجة وبأعلى جودة
+                    </h1>
+
+                    <p class="text-slate-300 text-base sm:text-lg leading-relaxed">
+                        في شركة <strong class="text-white">CODEX</strong> ننفذ موقعك من الألف للياء بجودة عالية وبحد أدنى <strong class="text-emerald-300">5,000 جنيه مصري</strong> لأي موقع.
+                        الموقع يعمل بالكامل في المتصفح من طرف العميل بدون أي سيرفرات نهائياً، مع إمكانية تصدير ملف <strong class="text-indigo-300">PDF بنفس شكل الموقع</strong> يحتوي على طلبك كاملاً.
+                    </p>
+
+                    <!-- تنويه مهم وواضح عن السيرفرات وعمر معتز -->
+                    <div class="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border border-amber-500/35 text-amber-100 text-sm leading-relaxed space-y-1.5">
+                        <div class="font-extrabold text-amber-300">
+                            تنويه مهم بخصوص السيرفرات:
+                        </div>
+                        <p>
+                            نحن في <strong class="text-white">CODEX</strong> وياسين <strong class="text-white">لا نعمل أي سيرفرات نهائياً</strong>.
+                            إذا أردت عمل سيرفرات نرشح لك <strong class="text-violet-300">عمر معتز</strong> على الرقم <strong class="text-white" dir="ltr">01501079889</strong>، مع التوضيح الصريح أننا <strong class="text-amber-200">لا نعرف إذا كان سيعملها أو كم سياخذ</strong>.
+                        </p>
+                    </div>
+
+                    <!-- أزرار رئيسية -->
+                    <div class="flex flex-wrap items-center gap-3.5 pt-1">
+                        <a href="#calculator" class="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm sm:text-base transition-all shadow-lg shadow-indigo-600/30">
+                            احسب تكلفة موقعك واطلبه
+                        </a>
+                        <a href="#order-form" class="px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-bold text-sm sm:text-base transition-all">
+                            نموذج الطلب المباشر (01202060125)
+                        </a>
+                    </div>
+                </div>
+
+                <!-- بطاقة إبراز صورة الشركة CODEX -->
+                <div class="lg:col-span-5">
+                    <div class="codex-card rounded-3xl p-5 sm:p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                                شعار وصورة شركة CODEX
+                            </span>
+                            <span class="text-xs text-slate-400" dir="ltr">./codex.jpg</span>
+                        </div>
+
+                        <div class="relative rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-950 aspect-square max-w-sm mx-auto flex items-center justify-center">
+                            <img
+                                id="company-hero-img"
+                                src="./codex.jpg"
+                                data-fallback="codex-hero"
+                                alt="صورة شعار شركة CODEX"
+                                class="w-full h-full object-cover"
+                                onerror="handleImgError(this)"
+                            >
+                        </div>
+
+                        <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                            <div>
+                                <span class="text-slate-400">الحد الأدنى لأي موقع:</span>
+                                <span class="font-black text-emerald-300 mr-1">5,000 جنيه مصري</span>
+                            </div>
+                            <button type="button" onclick="triggerPdfExport('preview')" class="px-3.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/35 text-indigo-200 font-bold text-xs transition-colors">
+                                تصدير PDF بنفس شكل الموقع
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- حاسبة التكلفة والمواصفات التفاعلية (حتى 50 صفحة + خيار لا أعرف) -->
+        <section id="calculator" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="mb-8">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-400">حاسبة التسعير العادل والتفاعلية (بدون سيرفرات)</span>
+                <h2 class="text-2xl sm:text-4xl font-black text-white mt-1">اختر مواصفات موقعك واحسب التكلفة</h2>
+                <p class="text-slate-400 text-sm sm:text-base mt-2">
+                    الحد الأدنى لأي موقع في <strong class="text-white">CODEX</strong> هو <strong class="text-emerald-300">5,000 جنيه مصري</strong>، مع تسعير عادل ومتوازن، وإمكانية اختيار عدد الصفحات من <strong class="text-white">1 إلى 50 صفحة</strong> أو <strong class="text-indigo-300">«لا أعرف (نحددها ونوريها لك أثناء التنفيذ)»</strong>.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <!-- عمود الاختيارات -->
+                <div class="lg:col-span-7 space-y-6">
+                    <!-- 1. نوع الموقع -->
+                    <div class="codex-card rounded-3xl p-6">
+                        <h3 class="text-lg font-extrabold text-white mb-4">1. اختر نوع الموقع</h3>
+                        <div id="site-types-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+                    </div>
+
+                    <!-- 2. عدد الصفحات / الأقسام (1 إلى 50 + لا أعرف في نهاية الشريط) -->
+                    <div class="codex-card rounded-3xl p-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 class="text-lg font-extrabold text-white">2. عدد الصفحات (من 1 إلى 50 أو لا أعرف)</h3>
+                            <span id="pages-badge" class="px-3.5 py-1 rounded-xl bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 font-extrabold text-sm">
+                                4 صفحات
+                            </span>
+                        </div>
+
+                        <!-- القيمة 51 تمثل خيار "لا أعرف" في نهاية الشريط -->
+                        <input
+                            id="pages-slider"
+                            type="range"
+                            min="1"
+                            max="51"
+                            value="4"
+                            class="codex-slider my-3"
+                            oninput="recalculateEstimate()"
+                        >
+                        <div class="flex justify-between text-xs text-slate-400 font-semibold">
+                            <span>1 صفحة</span>
+                            <span>25 صفحة</span>
+                            <span>50 صفحة</span>
+                            <span class="text-indigo-300 font-extrabold">لا أعرف</span>
+                        </div>
+
+                        <div id="unknown-pages-note" class="hidden mt-4 p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-400/35 text-xs text-indigo-100 leading-relaxed">
+                            اخترت <strong>«لا أعرف»</strong>: سنقوم بتحديد عدد الصفحات المناسب لموقعك ونوريها لك أثناء التنفيذ، ويبدأ التقدير المبدئي من <strong>5,000 جنيه مصري</strong> حتى يتم الاتفاق النهائي بعد حصر الصفحات.
+                        </div>
+                    </div>
+
+                    <!-- 3. مميزات إضافية -->
+                    <div class="codex-card rounded-3xl p-6">
+                        <h3 class="text-lg font-extrabold text-white mb-4">3. المميزات الإضافية للموقع</h3>
+                        <div id="addons-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                    </div>
+
+                    <!-- 4. قائمة تجهيز العميل قبل البدء -->
+                    <div class="codex-card rounded-3xl p-6">
+                        <h3 class="text-lg font-extrabold text-white mb-2">4. قائمة تجهيز العميل قبل البدء</h3>
+                        <p class="text-xs text-slate-400 mb-4">اختر ما هو جاهز لديك لتنظيم التنفيذ وإظهاره في ملخص الطلب وملف الـ PDF.</p>
+                        <div id="readiness-checklist-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                    </div>
+                </div>
+
+                <!-- عمود الملخص الفوري ومؤشر الجاهزية وتصدير PDF -->
+                <div class="lg:col-span-5 lg:sticky lg:top-24">
+                    <div class="codex-card rounded-3xl p-6 space-y-5">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                            <div class="flex items-center gap-3">
+                                <img
+                                    src="./codex.jpg"
+                                    data-fallback="codex-badge"
+                                    alt="CODEX"
+                                    class="w-10 h-10 rounded-xl object-cover border border-indigo-500/40"
+                                    onerror="handleImgError(this)"
+                                >
+                                <div>
+                                    <h3 class="font-black text-white text-base">ملخص عرض السعر التقديري</h3>
+                                    <p class="text-xs text-slate-400">شركة CODEX • تسعير عادل بدون سيرفرات</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                حد أدنى 5,000 ج.م
+                            </span>
+                        </div>
+
+                        <!-- مؤشر جاهزية الطلب -->
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between text-xs font-bold">
+                                <span class="text-slate-300">مؤشر جاهزية بيانات الطلب</span>
+                                <span id="readiness-percent" class="text-indigo-300">25%</span>
+                            </div>
+                            <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
+                                <div id="readiness-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-300" style="width: 25%;"></div>
+                            </div>
+                        </div>
+
+                        <!-- السعر التقديري -->
+                        <div class="p-5 rounded-2xl bg-slate-950/90 border border-indigo-500/30 text-center">
+                            <div class="text-xs text-slate-400 font-bold mb-1">التكلفة التقديرية للموقع</div>
+                            <div id="estimated-price" class="text-4xl font-black text-emerald-400">5,000 ج.م</div>
+                            <div id="estimated-timeline" class="text-xs text-indigo-300 font-bold mt-2">المدة المتوقعة: 4 - 6 أيام</div>
+                            <div id="estimate-subnote" class="text-[11px] text-slate-400 mt-1.5">يبدأ من الحد الأدنى 5,000 جنيه مصري</div>
+                        </div>
+
+                        <!-- تفاصيل الاختيارات الحالية -->
+                        <div class="space-y-2.5 text-sm">
+                            <div class="flex justify-between gap-2 py-1.5 border-b border-slate-800/70">
+                                <span class="text-slate-400">نوع الموقع:</span>
+                                <span id="summary-type" class="font-bold text-white text-left">موقع تعريفي / شركة</span>
+                            </div>
+                            <div class="flex justify-between gap-2 py-1.5 border-b border-slate-800/70">
+                                <span class="text-slate-400">عدد الصفحات:</span>
+                                <span id="summary-pages" class="font-bold text-white text-left">4 صفحات</span>
+                            </div>
+                            <div class="py-1.5">
+                                <div class="text-slate-400 mb-2">المميزات المختارة:</div>
+                                <div id="summary-addons" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+                        </div>
+
+                        <!-- تنويه السيرفرات داخل الملخص -->
+                        <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-100 leading-relaxed">
+                            لا نقدم سيرفرات نهائياً في CODEX. لطلب سيرفرات نرشح <strong class="text-white">عمر معتز</strong> (<span dir="ltr">01501079889</span>) ولا نعرف إن كان سيعملها أو كم سياخذ.
+                        </div>
+
+                        <!-- أزرار تحميل PDF بنفس شكل الموقع وإرسال الطلب لياسين -->
+                        <div class="space-y-3 pt-1">
+                            <button
+                                type="button"
+                                onclick="triggerPdfExport('selection')"
+                                class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm transition-all shadow-lg shadow-indigo-600/25"
+                            >
+                                تحميل ملف PDF بنفس شكل الموقع
+                            </button>
+
+                            <button
+                                type="button"
+                                onclick="sendSelectionWhatsAppToYassin()"
+                                class="w-full py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition-all shadow-lg shadow-emerald-500/20"
+                            >
+                                إرسال الطلب لياسين واتساب (01202060125)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- جدول مقارنة سريعة بين الباقات -->
+        <section id="comparison" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="mb-8">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">وضوح وشفافية قبل البدء</span>
+                <h2 class="text-2xl sm:text-4xl font-black text-white mt-1">مقارنة سريعة بين الباقات (حد أدنى 5,000 ج.م)</h2>
+                <p class="text-slate-400 text-sm sm:text-base mt-2">
+                    أسعار ميسّرة وعادلة بدون أي سيرفرات من جانبنا، مع إمكانية تعديل المواصفات بحرية في الحاسبة.
+                </p>
+            </div>
+
+            <div class="codex-card rounded-3xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-950/90 border-b border-slate-800 text-slate-300">
+                                <th class="py-4 px-5 font-black">نوع الباقة / الموقع</th>
+                                <th class="py-4 px-5 font-black">عدد الصفحات التقريبي</th>
+                                <th class="py-4 px-5 font-black">مدة التنفيذ المتوقعة</th>
+                                <th class="py-4 px-5 font-black">التكلفة تبدأ من</th>
+                                <th class="py-4 px-5 font-black">إجراء سريع</th>
+                            </tr>
+                        </thead>
+                        <tbody id="packages-comparison-body" class="divide-y divide-slate-800/80"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- قسم ياسين وعمر معتز -->
+        <section id="team" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="mb-8">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-400">التواصل والتخصصات بوضوح</span>
+                <h2 class="text-2xl sm:text-4xl font-black text-white mt-1">ياسين لتطوير المواقع • وعمر معتز لترشيح السيرفرات</h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- بطاقة ياسين -->
+                <div class="codex-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between border-emerald-500/30">
+                    <div>
+                        <div class="flex flex-col sm:flex-row items-center gap-5 mb-6">
+                            <div class="w-32 h-32 rounded-3xl overflow-hidden border-2 border-emerald-400/50 bg-slate-900 shrink-0 shadow-xl">
+                                <img
+                                    src="./yassin.jpg"
+                                    data-fallback="yassin"
+                                    alt="ياسين - لتصميم وبرمجة المواقع"
+                                    class="w-full h-full object-cover object-top"
+                                    onerror="handleImgError(this)"
+                                >
+                            </div>
+                            <div class="text-center sm:text-right space-y-1.5">
+                                <span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                    تصميم وبرمجة المواقع • CODEX
+                                </span>
+                                <h3 class="text-2xl font-black text-white">ياسين</h3>
+                                <p class="text-sm text-slate-300">
+                                    نعمل لك كل حاجة في موقعك بجودة عالية وبحد أدنى <strong class="text-emerald-300">5,000 جنيه مصري</strong>.
+                                </p>
+                                <p class="text-xs text-amber-300 font-bold">
+                                    تنويه: ياسين لا يعمل أي سيرفرات نهائياً.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-3 mb-6">
+                            <div>
+                                <div class="text-xs text-slate-400">رقم التواصل لطلب موقع</div>
+                                <div class="text-lg font-black text-white tracking-wider" dir="ltr">01202060125</div>
+                            </div>
+                            <button type="button" onclick="copyPhoneNumber('01202060125', 'تم نسخ رقم ياسين (01202060125)')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors">
+                                نسخ الرقم
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <a href="https://wa.me/201202060125?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%8A%D8%A7%D8%B3%D9%8A%D9%86%20%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%D8%A7%D9%8B%20%D8%B9%D9%86%20%D8%B9%D9%85%D9%84%20%D9%85%D9%88%D9%82%D8%B9%20%D9%85%D9%86%20CODEX."
+                           target="_blank" rel="noopener noreferrer"
+                           class="py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm text-center transition-colors">
+                            واتساب ياسين
+                        </a>
+                        <a href="tel:01202060125"
+                           class="py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm text-center transition-colors">
+                            اتصال مباشر بياسين
+                        </a>
+                    </div>
+                </div>
+
+                <!-- بطاقة عمر معتز (ترشيح السيرفرات) -->
+                <div class="codex-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between border-violet-500/30">
+                    <div>
+                        <div class="flex flex-col sm:flex-row items-center gap-5 mb-6">
+                            <!-- صورة عمر معتز omar.png كـ PNG cutout -->
+                            <div class="omar-cutout-frame w-32 h-32 rounded-3xl overflow-hidden border-2 border-violet-400/50 shrink-0 flex items-end justify-center shadow-xl">
+                                <img
+                                    src="./omar.png"
+                                    data-fallback="omar"
+                                    alt="عمر معتز - ترشيح للسيرفرات"
+                                    class="w-full h-full object-contain object-bottom"
+                                    onerror="handleImgError(this)"
+                                >
+                            </div>
+                            <div class="text-center sm:text-right space-y-1.5">
+                                <span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">
+                                    ترشيح خارجي للسيرفرات
+                                </span>
+                                <h3 class="text-2xl font-black text-white">عمر معتز</h3>
+                                <p class="text-sm text-slate-300">
+                                    لو عاوز تعمل سيرفرات نرشح لك <strong class="text-violet-300">عمر معتز</strong>؛ لكن <strong class="text-amber-300">لا نعرف إذا كان سيعملها أو كم سياخذ</strong>.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-3 mb-6">
+                            <div>
+                                <div class="text-xs text-slate-400">رقم عمر معتز للسيرفرات</div>
+                                <div class="text-lg font-black text-white tracking-wider" dir="ltr">01501079889</div>
+                            </div>
+                            <button type="button" onclick="copyPhoneNumber('01501079889', 'تم نسخ رقم عمر معتز (01501079889)')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors">
+                                نسخ الرقم
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <a href="https://wa.me/201501079889?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D8%B9%D9%85%D8%B1%20%D8%8C%20%D8%AA%D9%85%20%D8%AA%D8%B1%D8%B4%D9%8A%D8%AD%D9%83%20%D9%85%D9%86%20%D8%B7%D8%B1%D9%81%20CODEX%20%D8%A8%D8%AE%D8%B5%D9%88%D8%B5%20%D8%A7%D9%84%D8%B3%D9%8A%D8%B1%D9%81%D8%B1%D8%A7%D8%AA."
+                           target="_blank" rel="noopener noreferrer"
+                           class="py-3 px-4 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-sm text-center transition-colors">
+                            واتساب عمر معتز
+                        </a>
+                        <a href="tel:01501079889"
+                           class="py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-extrabold text-sm text-center transition-colors">
+                            اتصال بعمر معتز
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- سياسة العمل والتسليم + الأسئلة الشائعة -->
+        <section id="policy" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- سياسة العمل والتسليم -->
+                <div class="lg:col-span-6 codex-card rounded-3xl p-6 sm:p-7">
+                    <span class="text-xs font-extrabold text-emerald-400">قواعد واضحة ومباشرة</span>
+                    <h2 class="text-2xl font-black text-white mt-1 mb-5">سياسة العمل والتسليم</h2>
+                    <div class="space-y-3.5 text-sm">
+                        <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800">
+                            <div class="font-black text-emerald-300 mb-1">نظام الدفعات والحد الأدنى (5,000 ج.م)</div>
+                            <p class="text-slate-300 leading-relaxed">الحد الأدنى لأي موقع في CODEX هو 5,000 جنيه مصري، ويتم الاتفاق بوضوح على دفعة بدء التنفيذ والدفعة النهائية عند التسليم حسب حجم المشروع.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800">
+                            <div class="font-black text-indigo-300 mb-1">معمارية 100% في المتصفح بدون سيرفرات</div>
+                            <p class="text-slate-300 leading-relaxed">نحن في CODEX وياسين لا نقوم بعمل أي سيرفرات نهائياً، وتعمل أدوات الموقع وحفظ المسودات وتوليد ملف الـ PDF محلياً في المتصفح.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/35">
+                            <div class="font-black text-amber-300 mb-1">ترشيح عمر معتز للسيرفرات</div>
+                            <p class="text-amber-100 leading-relaxed">إذا أردت عمل سيرفرات نرشح لك عمر معتز (01501079889)، مع التأكيد الصريح بأننا لا نعرف إن كان سيقوم بعملها أو كم سياخذ.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الأسئلة الشائعة -->
+                <div class="lg:col-span-6 codex-card rounded-3xl p-6 sm:p-7">
+                    <span class="text-xs font-extrabold text-indigo-400">إجابات سريعة</span>
+                    <h2 class="text-2xl font-black text-white mt-1 mb-5">الأسئلة الشائعة</h2>
+                    <div id="faq-list" class="space-y-3"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- نموذج إرسال الطلب مع حفظ المسودة محلياً وتوليد PDF بنفس شكل الموقع -->
+        <section id="order-form" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pb-20">
+            <div class="codex-card rounded-3xl p-6 sm:p-9 border-indigo-500/35">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6 mb-7">
+                    <div class="flex items-center gap-3.5">
+                        <img
+                            src="./codex.jpg"
+                            data-fallback="codex-badge"
+                            alt="CODEX"
+                            class="w-12 h-12 rounded-2xl object-cover border border-indigo-500/40"
+                            onerror="handleImgError(this)"
+                        >
+                        <div>
+                            <h2 class="text-2xl sm:text-3xl font-black text-white">إرسال طلب موقع إلى CODEX</h2>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+                                تُحفظ مسودتك تلقائياً في المتصفح (بدون سيرفرات) ويتم توليد ملف PDF بنفس شكل الموقع.
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="clearSavedDraft()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 self-start sm:self-auto">
+                        تفريغ المسودة
+                    </button>
+                </div>
+
+                <form id="client-order-form" onsubmit="handleOrderSubmit(event)" class="space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label for="client-name" class="block text-sm font-bold text-slate-200 mb-2">اسم العميل *</label>
+                            <input id="client-name" type="text" required placeholder="اكتب اسمك الكامل"
+                                   class="w-full px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-indigo-500 focus:outline-none text-white text-sm"
+                                   oninput="saveDraftToStorage(); updateReadinessMeter();">
+                        </div>
+                        <div>
+                            <label for="client-phone" class="block text-sm font-bold text-slate-200 mb-2">رقم هاتفك / واتساب *</label>
+                            <input id="client-phone" type="tel" required placeholder="01xxxxxxxxx" dir="ltr"
+                                   class="w-full px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-indigo-500 focus:outline-none text-white text-sm text-right"
+                                   oninput="saveDraftToStorage(); updateReadinessMeter();">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label for="project-title" class="block text-sm font-bold text-slate-200 mb-2">اسم المشروع أو النشاط</label>
+                            <input id="project-title" type="text" placeholder="مثال: موقع شركة أو متجر أو منصة"
+                                   class="w-full px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-indigo-500 focus:outline-none text-white text-sm"
+                                   oninput="saveDraftToStorage(); updateReadinessMeter();">
+                        </div>
+                        <div>
+                            <label for="server-interest" class="block text-sm font-bold text-slate-200 mb-2">هل تحتاج سيرفرات؟</label>
+                            <select id="server-interest"
+                                    class="w-full px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-indigo-500 focus:outline-none text-white text-sm"
+                                    onchange="saveDraftToStorage()">
+                                <option value="لا أحتاج سيرفرات حالياً">لا أحتاج سيرفرات حالياً</option>
+                                <option value="أرغب بالتواصل مع عمر معتز (01501079889) بخصوص السيرفرات">أرغب بالتواصل مع عمر معتز (01501079889) بخصوص السيرفرات</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="project-notes" class="block text-sm font-bold text-slate-200 mb-2">تفاصيل الموقع المطلوب وملاحظاتك</label>
+                        <textarea id="project-notes" rows="4" placeholder="اشرح فكرة موقعك، الأقسام المطلوبة، أو أي تفاصيل إضافية..."
+                                  class="w-full px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-indigo-500 focus:outline-none text-white text-sm"
+                                  oninput="saveDraftToStorage(); updateReadinessMeter();"></textarea>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-950/85 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm">
+                        <div class="text-slate-300">
+                            التكلفة التقديرية الحالية: <strong id="form-price-preview" class="text-emerald-400">5,000 ج.م</strong> (الحد الأدنى 5,000 ج.م)
+                        </div>
+                        <div class="text-slate-400">
+                            التواصل لطلب الموقع مع ياسين: <strong class="text-white" dir="ltr">01202060125</strong>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3.5 pt-1">
+                        <button type="submit"
+                                class="flex-1 py-4 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm sm:text-base transition-all shadow-lg shadow-emerald-500/20">
+                            إرسال الطلب وتوليد ملف PDF بنفس شكل الموقع
+                        </button>
+                        <button type="button" onclick="triggerPdfExport('order')"
+                                class="py-4 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm transition-all">
+                            معاينة PDF للطلب فقط
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- الفوتر (Footer) -->
+    <footer class="relative z-10 border-t border-slate-800/90 bg-[#040711] py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6 text-xs sm:text-sm text-slate-400">
+            <div class="flex items-center gap-3">
+                <img
+                    src="./codex.jpg"
+                    data-fallback="codex-badge"
+                    alt="شعار CODEX"
+                    class="w-10 h-10 rounded-xl object-cover border border-indigo-500/40"
+                    onerror="handleImgError(this)"
+                >
+                <div>
+                    <div class="font-black text-white">CODEX • تصميم وبرمجة المواقع</div>
+                    <div>حد أدنى 5,000 جنيه مصري • بدون أي سيرفرات من جانبنا</div>
+                </div>
+            </div>
+
+            <div class="text-center md:text-left space-y-1">
+                <div>للمواقع (ياسين): <strong class="text-emerald-300" dir="ltr">01202060125</strong> • لترشيح السيرفرات (عمر معتز): <strong class="text-violet-300" dir="ltr">01501079889</strong></div>
+                <div>© <span id="footer-year">2026</span> شركة CODEX. جميع الحقوق محفوظة.</div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ورقة التصدير إلى PDF بنفس شكل الموقع الداكن -->
+    <div id="pdf-export-sheet" aria-hidden="true">
+        <div class="max-w-4xl mx-auto rounded-3xl p-7 border border-indigo-500/40 bg-[#0d1324] text-slate-100 space-y-5">
+            <!-- رأس المستند مع صورة شركة CODEX -->
+            <div class="flex items-center justify-between gap-4 border-b border-slate-700/80 pb-5">
+                <div class="flex items-center gap-4">
+                    <img
+                        id="pdf-codex-img"
+                        src="./codex.jpg"
+                        data-fallback="codex-badge"
+                        alt="شعار شركة CODEX"
+                        class="w-16 h-16 rounded-2xl object-cover border-2 border-indigo-400/60 bg-slate-900"
+                        onerror="handleImgError(this)"
+                    >
+                    <div>
+                        <div class="text-2xl font-black text-white flex items-center gap-2">
+                            <span>CODEX</span>
+                            <span id="pdf-doc-badge" class="text-xs px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                                ملخص طلب موقع
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">تصميم وبرمجة المواقع • الحد الأدنى لأي موقع: 5,000 جنيه مصري</p>
+                    </div>
+                </div>
+                <div class="text-left text-xs text-slate-300">
+                    <div class="font-bold text-indigo-300">تاريخ الإصدار</div>
+                    <div id="pdf-date" class="mt-0.5"></div>
+                </div>
+            </div>
+
+            <!-- بيانات العميل والطلب -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div class="p-4 rounded-2xl bg-[#060913] border border-slate-800">
+                    <div class="text-xs text-slate-400">اسم العميل</div>
+                    <div id="pdf-client-name" class="font-extrabold text-white mt-1">—</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-[#060913] border border-slate-800">
+                    <div class="text-xs text-slate-400">رقم هاتف / واتساب العميل</div>
+                    <div id="pdf-client-phone" class="font-extrabold text-white mt-1" dir="ltr">—</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-[#060913] border border-slate-800">
+                    <div class="text-xs text-slate-400">اسم المشروع / النشاط</div>
+                    <div id="pdf-project-title" class="font-bold text-indigo-200 mt-1">—</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-[#060913] border border-slate-800">
+                    <div class="text-xs text-slate-400">موقف السيرفرات في الطلب</div>
+                    <div id="pdf-server-status" class="font-bold text-amber-200 mt-1">—</div>
+                </div>
+            </div>
+
+            <!-- مواصفات الموقع والتكلفة -->
+            <div class="p-5 rounded-2xl bg-[#060913] border border-indigo-500/30 space-y-3 text-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                    <div>
+                        <span class="text-slate-400">نوع الموقع:</span>
+                        <strong id="pdf-site-type" class="text-white mr-1">—</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-400">عدد الصفحات:</span>
+                        <strong id="pdf-pages" class="text-white mr-1">—</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-400">المدة المتوقعة:</span>
+                        <strong id="pdf-timeline" class="text-indigo-300 mr-1">—</strong>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-xs text-slate-400 mb-1">المميزات المختارة:</div>
+                    <div id="pdf-addons" class="text-xs text-slate-200 font-semibold">—</div>
+                </div>
+
+                <div>
+                    <div class="text-xs text-slate-400 mb-1">حالة جاهزية العميل قبل البدء:</div>
+                    <div id="pdf-checklist" class="text-xs text-emerald-200 font-semibold">—</div>
+                </div>
+
+                <div>
+                    <div class="text-xs text-slate-400 mb-1">تفاصيل وملاحظات العميل:</div>
+                    <div id="pdf-notes" class="text-xs text-slate-200 whitespace-pre-line leading-relaxed">—</div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+                    <span class="text-slate-300 font-bold">التكلفة التقديرية (حد أدنى 5,000 ج.م):</span>
+                    <span id="pdf-total-price" class="text-2xl font-black text-emerald-400">5,000 ج.م</span>
+                </div>
+            </div>
+
+            <!-- التنويهات الرسمية والتواصل -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs leading-relaxed">
+                <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-100">
+                    <div class="font-black text-emerald-300 mb-1">التواصل لطلب المواقع (CODEX / ياسين)</div>
+                    <div>رقم التواصل المباشر وواتساب: <strong class="text-white" dir="ltr">01202060125</strong></div>
+                    <div class="mt-1">نعمل لك كل حاجة في موقعك بحد أدنى 5,000 جنيه، ولا نعمل أي سيرفرات نهائياً.</div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-100">
+                    <div class="font-black text-amber-300 mb-1">ترشيح السيرفرات (عمر معتز)</div>
+                    <div>رقم عمر معتز: <strong class="text-white" dir="ltr">01501079889</strong></div>
+                    <div class="mt-1">نحن لا نعمل سيرفرات، ولو أردت سيرفرات نرشح لك عمر معتز ولا نعرف إذا كان سيعملها أو كم سياخذ.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // الثوابت الأساسية لشركة CODEX (يعمل 100% من طرف العميل بدون أي سيرفرات)
+        const MIN_WEBSITE_PRICE = 5000;
+        const UNKNOWN_PAGES_VALUE = 51; // تمثل خيار "لا أعرف" في نهاية الشريط (1..50 + 51)
+        const YASSIN_PHONE = '01202060125';
+        const YASSIN_WA = '201202060125';
+        const OMAR_PHONE = '01501079889';
+        const DRAFT_STORAGE_KEY = 'codex_client_order_draft_v3';
+
+        const SITE_TYPES = [
+            { id: 'portfolio', name: 'بورتفوليو / موقع شركة', basePrice: 5000, days: '4 - 6 أيام', desc: 'واجهة تعريفية وهوية رقمية متكاملة للأفراد والشركات.' },
+            { id: 'ecommerce', name: 'متجر إلكتروني', basePrice: 6000, days: '6 - 9 أيام', desc: 'عرض منتجات وسلة مشتريات وطلبات مباشرة عبر واتساب.' },
+            { id: 'educational', name: 'منصة تعليمية', basePrice: 6500, days: '7 - 11 يوم', desc: 'عرض الدروس والمحتوى التعليمي والأقسام بشكل منظم.' },
+            { id: 'custom-tool', name: 'أداة أو نظام ويب مخصص', basePrice: 5800, days: '5 - 9 أيام', desc: 'حاسبات وأدوات وواجهات تفاعلية مخصصة حسب الفكرة.' }
+        ];
+
+        const ADDONS = [
+            { id: 'whatsapp', name: 'ربط واتساب وطلبات سريعة', price: 0, freeLabel: 'مشمول' },
+            { id: 'theme', name: 'وضع ليلي ونهاري تفاعلي', price: 400 },
+            { id: 'seo', name: 'تهيئة محركات البحث (SEO)', price: 600 },
+            { id: 'bilingual', name: 'دعم لغتين (عربي / إنجليزي)', price: 1000 }
+        ];
+
+        const READINESS_CHECKLIST = [
+            { id: 'idea', label: 'فكرة الموقع والأقسام الأساسية واضحة' },
+            { id: 'content', label: 'النصوص أو الصور أو الشعار جاهزة (أو نرتبها معاً)' },
+            { id: 'budget', label: 'مراعاة الحد الأدنى للتسعير (5,000 جنيه مصري)' },
+            { id: 'servers', label: 'الاطلاع على عدم توفر سيرفرات لدينا وترشيح عمر معتز' }
+        ];
+
+        const COMPARISON_PACKAGES = [
+            {
+                name: 'بورتفوليو / موقع شركة',
+                pagesHint: '1 إلى 10 صفحات (أو لا أعرف)',
+                timeline: '4 - 6 أيام',
+                startPrice: 5000,
+                typeId: 'portfolio',
+                sliderValue: 4
+            },
+            {
+                name: 'متجر إلكتروني',
+                pagesHint: '5 إلى 20 صفحة (أو لا أعرف)',
+                timeline: '6 - 9 أيام',
+                startPrice: 6000,
+                typeId: 'ecommerce',
+                sliderValue: 6
+            },
+            {
+                name: 'منصة تعليمية',
+                pagesHint: '6 إلى 30 صفحة (أو لا أعرف)',
+                timeline: '7 - 11 يوم',
+                startPrice: 6500,
+                typeId: 'educational',
+                sliderValue: 8
+            },
+            {
+                name: 'أداة أو نظام ويب مخصص',
+                pagesHint: '1 إلى 50 صفحة (أو لا أعرف)',
+                timeline: '5 - 9 أيام',
+                startPrice: 5800,
+                typeId: 'custom-tool',
+                sliderValue: UNKNOWN_PAGES_VALUE
+            }
+        ];
+
+        const FAQ_ITEMS = [
+            {
+                q: 'ما هو أقل سعر لعمل موقع في شركة CODEX؟',
+                a: 'الحد الأدنى لتنفيذ أي موقع في CODEX هو 5,000 جنيه مصري، ويتم احتساب السعر بشكل عادل ومتوازن حسب نوع الموقع وعدد الصفحات والمميزات الإضافية.'
+            },
+            {
+                q: 'ماذا يحدث إذا اخترت «لا أعرف» في شريط عدد الصفحات؟',
+                a: 'الشريط يمتد من 1 إلى 50 صفحة وفي نهايته خيار «لا أعرف». عند اختياره نحدد عدد الصفحات ونوريها لك أثناء التنفيذ، ويبدأ التقدير من 5,000 جنيه مصري حتى الاتفاق النهائي.'
+            },
+            {
+                q: 'هل شركة CODEX أو ياسين يقومون بعمل سيرفرات؟',
+                a: 'لا نهائياً. نحن في CODEX وياسين لا نعمل أي سيرفرات إطلاقاً. إذا أردت عمل سيرفرات نرشح لك عمر معتز على الرقم 01501079889، ولا نعرف إذا كان سيعملها أو كم سياخذ.'
+            },
+            {
+                q: 'كيف يتم تصدير ملف الـ PDF وإرساله لياسين؟',
+                a: 'يتم توليد ملف PDF بنفس شكل الموقع الداكن متضمناً صورة شركة CODEX وطلبك كاملاً، وعند فتح واتساب ياسين (01202060125) نذكرك بإرفاق ملف الـ PDF.'
+            }
+        ];
+
+        let state = {
+            selectedTypeId: SITE_TYPES[0].id,
+            sliderValue: 4,
+            selectedAddons: ['whatsapp'],
+            checkedItems: ['idea', 'budget', 'servers'],
+            lastCalculatedPrice: MIN_WEBSITE_PRICE,
+            lastTimeline: SITE_TYPES[0].days
+        };
+
+        // بديل SVG نظيف عند فتح الملف خارج مجلد الصور
+        function handleImgError(imgEl) {
+            if (!imgEl) return;
+            imgEl.onerror = null;
+            const kind = imgEl.getAttribute('data-fallback') || 'codex-badge';
+            if (kind === 'yassin') {
+                imgEl.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="%230d1324"/><circle cx="100" cy="75" r="36" fill="%2310b981"/><path d="M40 185 C40 135, 160 135, 160 185" fill="%2310b981"/><text x="100" y="192" font-size="14" fill="white" text-anchor="middle" font-family="sans-serif">YASSIN - CODEX</text></svg>';
+            } else if (kind === 'omar') {
+                imgEl.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><circle cx="100" cy="75" r="36" fill="%23a78bfa"/><path d="M40 185 C40 135, 160 135, 160 185" fill="%23a78bfa"/><text x="100" y="192" font-size="14" fill="white" text-anchor="middle" font-family="sans-serif">OMAR MOATAZ</text></svg>';
+            } else {
+                imgEl.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="%236366f1"/><stop offset="100%" stop-color="%2310b981"/></linearGradient></defs><rect width="240" height="240" rx="28" fill="%230d1324"/><rect x="8" y="8" width="224" height="224" rx="22" fill="none" stroke="url(%23g)" stroke-width="5"/><text x="120" y="110" font-size="48" font-weight="900" fill="white" text-anchor="middle" font-family="monospace">&lt;/&gt;</text><text x="120" y="162" font-size="30" font-weight="900" fill="%2334d399" text-anchor="middle" font-family="sans-serif">CODEX</text></svg>';
+            }
+        }
+
+        function formatEgp(amount) {
+            const safeAmount = Math.max(MIN_WEBSITE_PRICE, Math.round(Number(amount) || MIN_WEBSITE_PRICE));
+            return safeAmount.toLocaleString('en-US') + ' ج.م';
+        }
+
+        function showToast(message) {
+            const banner = document.getElementById('toast-banner');
+            const textEl = document.getElementById('toast-text');
+            if (!banner || !textEl) return;
+            textEl.textContent = message;
+            banner.classList.remove('opacity-0', 'translate-y-4');
+            banner.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(window._codexToastTimer);
+            window._codexToastTimer = setTimeout(() => {
+                banner.classList.remove('opacity-100', 'translate-y-0');
+                banner.classList.add('opacity-0', 'translate-y-4');
+            }, 3400);
+        }
+
+        function copyPhoneNumber(phone, toastMsg) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(phone)
+                    .then(() => showToast(toastMsg))
+                    .catch(() => fallbackCopy(phone, toastMsg));
+            } else {
+                fallbackCopy(phone, toastMsg);
+            }
+        }
+
+        function fallbackCopy(text, toastMsg) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast(toastMsg);
+            } catch (e) {
+                showToast('الرقم: ' + text);
+            }
+            document.body.removeChild(temp);
+        }
+
+        function renderCalculatorControls() {
+            const typesContainer = document.getElementById('site-types-grid');
+            if (typesContainer) {
+                typesContainer.innerHTML = SITE_TYPES.map(type => {
+                    const active = state.selectedTypeId === type.id;
+                    return `
+                        <button type="button" onclick="selectSiteType('${type.id}')"
+                            class="text-right p-4 rounded-2xl border transition-all ${
+                                active
+                                    ? 'bg-indigo-600/20 border-indigo-400 shadow-lg shadow-indigo-600/15'
+                                    : 'bg-slate-950/75 border-slate-800 hover:border-slate-700'
+                            }">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="font-extrabold text-white text-sm">${type.name}</span>
+                                <span class="text-xs font-black text-emerald-300">${formatEgp(type.basePrice)}</span>
+                            </div>
+                            <p class="text-xs text-slate-400 leading-relaxed">${type.desc}</p>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            const addonsContainer = document.getElementById('addons-grid');
+            if (addonsContainer) {
+                addonsContainer.innerHTML = ADDONS.map(addon => {
+                    const checked = state.selectedAddons.includes(addon.id);
+                    const priceBadge = addon.price === 0
+                        ? `<span class="text-emerald-300 font-bold text-xs">${addon.freeLabel}</span>`
+                        : `<span class="text-indigo-300 font-bold text-xs">+${formatEgp(addon.price)}</span>`;
+                    return `
+                        <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${
+                            checked
+                                ? 'bg-indigo-500/15 border-indigo-400/60'
+                                : 'bg-slate-950/75 border-slate-800 hover:border-slate-700'
+                        }">
+                            <span class="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-slate-100">
+                                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleAddon('${addon.id}')" class="accent-indigo-500 w-4 h-4 rounded">
+                                <span>${addon.name}</span>
+                            </span>
+                            ${priceBadge}
+                        </label>
+                    `;
+                }).join('');
+            }
+
+            const checklistContainer = document.getElementById('readiness-checklist-grid');
+            if (checklistContainer) {
+                checklistContainer.innerHTML = READINESS_CHECKLIST.map(item => {
+                    const checked = state.checkedItems.includes(item.id);
+                    return `
+                        <label class="flex items-center gap-2.5 p-3.5 rounded-2xl border cursor-pointer transition-all ${
+                            checked
+                                ? 'bg-emerald-500/10 border-emerald-400/50'
+                                : 'bg-slate-950/75 border-slate-800 hover:border-slate-700'
+                        }">
+                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChecklistItem('${item.id}')" class="accent-emerald-500 w-4 h-4 rounded shrink-0">
+                            <span class="text-xs font-bold text-slate-200 leading-relaxed">${item.label}</span>
+                        </label>
+                    `;
+                }).join('');
+            }
+        }
+
+        function selectSiteType(typeId) {
+            state.selectedTypeId = typeId;
+            renderCalculatorControls();
+            recalculateEstimate();
+        }
+
+        function toggleAddon(addonId) {
+            if (state.selectedAddons.includes(addonId)) {
+                state.selectedAddons = state.selectedAddons.filter(id => id !== addonId);
+            } else {
+                state.selectedAddons.push(addonId);
+            }
+            renderCalculatorControls();
+            recalculateEstimate();
+        }
+
+        function toggleChecklistItem(itemId) {
+            if (state.checkedItems.includes(itemId)) {
+                state.checkedItems = state.checkedItems.filter(id => id !== itemId);
+            } else {
+                state.checkedItems.push(itemId);
+            }
+            renderCalculatorControls();
+            updateReadinessMeter();
+        }
+
+        function isUnknownPagesSelected() {
+            return Number(state.sliderValue) === UNKNOWN_PAGES_VALUE;
+        }
+
+        function getPagesLabel() {
+            if (isUnknownPagesSelected()) {
+                return 'لا أعرف (نحددها ونوريها لك أثناء التنفيذ)';
+            }
+            const pages = Number(state.sliderValue) || 1;
+            return pages === 1 ? 'صفحة واحدة' : `${pages} صفحة`;
+        }
+
+        function recalculateEstimate() {
+            const slider = document.getElementById('pages-slider');
+            const val = slider ? parseInt(slider.value, 10) || 4 : state.sliderValue;
+            state.sliderValue = val;
+
+            const typeObj = SITE_TYPES.find(t => t.id === state.selectedTypeId) || SITE_TYPES[0];
+            const addonsCost = ADDONS
+                .filter(a => state.selectedAddons.includes(a.id))
+                .reduce((sum, a) => sum + a.price, 0);
+
+            const unknownMode = isUnknownPagesSelected();
+            const unknownNoteEl = document.getElementById('unknown-pages-note');
+            if (unknownNoteEl) {
+                unknownNoteEl.classList.toggle('hidden', !unknownMode);
+            }
+
+            let total = MIN_WEBSITE_PRICE;
+            let timelineText = typeObj.days;
+            let subnoteText = 'يبدأ من الحد الأدنى 5,000 جنيه مصري';
+
+            if (unknownMode) {
+                total = Math.max(MIN_WEBSITE_PRICE, typeObj.basePrice + addonsCost);
+                timelineText = 'تُحدد حسب عدد الصفحات أثناء التنفيذ';
+                subnoteText = 'تقدير مبدئي يبدأ من 5,000 ج.م حتى نحدد الصفحات ونوريها لك أثناء التنفيذ';
+            } else {
+                // تسعير عادل ومتوازن للصفحات فوق 4 صفحات (150 ج.م لكل صفحة إضافية)
+                const extraPages = Math.max(0, val - 4);
+                const pagesCost = extraPages * 150;
+                total = Math.max(MIN_WEBSITE_PRICE, typeObj.basePrice + pagesCost + addonsCost);
+
+                const minDays = Math.max(3, Math.min(28, 3 + Math.ceil(val * 0.45) + (state.selectedAddons.length > 2 ? 1 : 0)));
+                const maxDays = minDays + 3;
+                timelineText = `${minDays} - ${maxDays} أيام`;
+                subnoteText = extraPages > 0
+                    ? `يشمل تسعير ${val} صفحة (+${extraPages} صفحة إضافية بسعر عادل)`
+                    : 'الحد الأدنى للموقع 5,000 جنيه مصري';
+            }
+
+            state.lastCalculatedPrice = total;
+            state.lastTimeline = timelineText;
+
+            const pagesLabel = getPagesLabel();
+            document.getElementById('pages-badge').textContent = unknownMode ? 'لا أعرف' : pagesLabel;
+            document.getElementById('summary-type').textContent = typeObj.name;
+            document.getElementById('summary-pages').textContent = pagesLabel;
+            document.getElementById('estimated-price').textContent = formatEgp(total);
+            document.getElementById('estimated-timeline').textContent = `المدة المتوقعة: ${timelineText}`;
+            document.getElementById('estimate-subnote').textContent = subnoteText;
+            document.getElementById('form-price-preview').textContent = formatEgp(total);
+
+            const chosenAddons = ADDONS.filter(a => state.selectedAddons.includes(a.id));
+            const addonsEl = document.getElementById('summary-addons');
+            if (chosenAddons.length === 0) {
+                addonsEl.innerHTML = '<span class="text-xs text-slate-400">الباقة الأساسية بدون إضافات</span>';
+            } else {
+                addonsEl.innerHTML = chosenAddons.map(a =>
+                    `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-indigo-200">${a.name}</span>`
+                ).join('');
+            }
+
+            updateReadinessMeter();
+        }
+
+        function updateReadinessMeter() {
+            const hasName = (document.getElementById('client-name')?.value || '').trim().length > 1;
+            const hasPhone = (document.getElementById('client-phone')?.value || '').trim().length >= 8;
+            const hasNotesOrTitle = ((document.getElementById('project-title')?.value || '').trim().length > 1) ||
+                                   ((document.getElementById('project-notes')?.value || '').trim().length > 4);
+            const checklistScore = Math.round((state.checkedItems.length / READINESS_CHECKLIST.length) * 40);
+            const formScore = (hasName ? 20 : 0) + (hasPhone ? 20 : 0) + (hasNotesOrTitle ? 20 : 0);
+            const totalPct = Math.min(100, Math.max(15, checklistScore + formScore));
+
+            const pctEl = document.getElementById('readiness-percent');
+            const barEl = document.getElementById('readiness-bar');
+            if (pctEl) pctEl.textContent = `${totalPct}%`;
+            if (barEl) barEl.style.width = `${totalPct}%`;
+        }
+
+        function renderComparisonTable() {
+            const tbody = document.getElementById('packages-comparison-body');
+            if (!tbody) return;
+            tbody.innerHTML = COMPARISON_PACKAGES.map(pkg => `
+                <tr class="hover:bg-slate-900/40 transition-colors">
+                    <td class="py-4 px-5 font-black text-white">${pkg.name}</td>
+                    <td class="py-4 px-5 text-slate-300">${pkg.pagesHint}</td>
+                    <td class="py-4 px-5 text-indigo-300 font-bold">${pkg.timeline}</td>
+                    <td class="py-4 px-5 font-black text-emerald-400">${formatEgp(pkg.startPrice)}</td>
+                    <td class="py-4 px-5">
+                        <button type="button" onclick="applyComparisonPackage('${pkg.typeId}', ${pkg.sliderValue})"
+                            class="px-3.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-400/40 text-indigo-200 font-bold text-xs transition-colors">
+                            اختيار في الحاسبة
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function applyComparisonPackage(typeId, sliderVal) {
+            state.selectedTypeId = typeId;
+            state.sliderValue = sliderVal;
+            const slider = document.getElementById('pages-slider');
+            if (slider) slider.value = sliderVal;
+            renderCalculatorControls();
+            recalculateEstimate();
+            document.getElementById('calculator').scrollIntoView({ behavior: 'smooth' });
+            showToast('تم تحميل الباقة في حاسبة التكلفة');
+        }
+
+        function renderFaq() {
+            const faqEl = document.getElementById('faq-list');
+            if (!faqEl) return;
+            faqEl.innerHTML = FAQ_ITEMS.map((item, idx) => `
+                <div class="rounded-2xl bg-slate-950/80 border border-slate-800 overflow-hidden">
+                    <button type="button" onclick="toggleFaqItem(${idx})"
+                        class="w-full px-4 py-3.5 text-right flex items-center justify-between gap-3 text-xs sm:text-sm font-extrabold text-white hover:bg-slate-900/60 transition-colors">
+                        <span>${item.q}</span>
+                        <span id="faq-icon-${idx}" class="text-indigo-400 text-base shrink-0">+</span>
+                    </button>
+                    <div id="faq-body-${idx}" class="hidden px-4 pb-4 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/70 pt-3">
+                        ${item.a}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleFaqItem(idx) {
+            const body = document.getElementById(`faq-body-${idx}`);
+            const icon = document.getElementById(`faq-icon-${idx}`);
+            if (!body || !icon) return;
+            const isHidden = body.classList.contains('hidden');
+            body.classList.toggle('hidden', !isHidden);
+            icon.textContent = isHidden ? '−' : '+';
+        }
+
+        // حفظ واسترجاع مسودة الطلب محلياً بدون سيرفرات
+        function saveDraftToStorage() {
+            const draft = {
+                clientName: document.getElementById('client-name').value,
+                clientPhone: document.getElementById('client-phone').value,
+                projectTitle: document.getElementById('project-title').value,
+                serverInterest: document.getElementById('server-interest').value,
+                projectNotes: document.getElementById('project-notes').value
+            };
+            try {
+                localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+            } catch (e) {}
+        }
+
+        function loadDraftFromStorage() {
+            try {
+                const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+                if (!raw) return;
+                const draft = JSON.parse(raw);
+                if (draft.clientName) document.getElementById('client-name').value = draft.clientName;
+                if (draft.clientPhone) document.getElementById('client-phone').value = draft.clientPhone;
+                if (draft.projectTitle) document.getElementById('project-title').value = draft.projectTitle;
+                if (draft.serverInterest) document.getElementById('server-interest').value = draft.serverInterest;
+                if (draft.projectNotes) document.getElementById('project-notes').value = draft.projectNotes;
+            } catch (e) {}
+        }
+
+        function clearSavedDraft() {
+            try {
+                localStorage.removeItem(DRAFT_STORAGE_KEY);
+            } catch (e) {}
+            document.getElementById('client-order-form').reset();
+            updateReadinessMeter();
+            showToast('تم تفريغ مسودة الطلب');
+        }
+
+        // تعبئة ورقة التصدير إلى PDF بنفس شكل الموقع الداكن
+        function populatePdfSheet(mode) {
+            const typeObj = SITE_TYPES.find(t => t.id === state.selectedTypeId) || SITE_TYPES[0];
+            const chosenAddons = ADDONS.filter(a => state.selectedAddons.includes(a.id)).map(a => a.name);
+            const checkedLabels = READINESS_CHECKLIST.filter(c => state.checkedItems.includes(c.id)).map(c => c.label);
+
+            const clientName = document.getElementById('client-name').value.trim() || 'لم يُدخل بعد (ملخص اختيارات)';
+            const clientPhone = document.getElementById('client-phone').value.trim() || 'لم يُدخل بعد';
+            const projectTitle = document.getElementById('project-title').value.trim() || 'طلب موقع من شركة CODEX';
+            const serverStatus = document.getElementById('server-interest').value || 'لا أحتاج سيرفرات حالياً';
+            const projectNotes = document.getElementById('project-notes').value.trim() || 'لا توجد ملاحظات إضافية.';
+
+            const mainCompanyImg = document.getElementById('company-hero-img');
+            const pdfCompanyImg = document.getElementById('pdf-codex-img');
+            if (mainCompanyImg && pdfCompanyImg && mainCompanyImg.src) {
+                pdfCompanyImg.onerror = null;
+                pdfCompanyImg.src = mainCompanyImg.src;
+            }
+
+            const nowStr = new Date().toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+            document.getElementById('pdf-date').textContent = nowStr;
+            document.getElementById('pdf-doc-badge').textContent = mode === 'order' ? 'طلب موقع رسمي - CODEX' : 'ملخص اختيارات وتسعير - CODEX';
+
+            document.getElementById('pdf-client-name').textContent = clientName;
+            document.getElementById('pdf-client-phone').textContent = clientPhone;
+            document.getElementById('pdf-project-title').textContent = projectTitle;
+            document.getElementById('pdf-server-status').textContent = serverStatus;
+
+            document.getElementById('pdf-site-type').textContent = typeObj.name;
+            document.getElementById('pdf-pages').textContent = getPagesLabel();
+            document.getElementById('pdf-timeline').textContent = state.lastTimeline;
+            document.getElementById('pdf-addons').textContent = chosenAddons.length ? chosenAddons.join(' • ') : 'الباقة الأساسية بدون إضافات';
+            document.getElementById('pdf-checklist').textContent = checkedLabels.length ? checkedLabels.join(' • ') : 'لم يتم تحديد بنود التجهيز';
+            document.getElementById('pdf-notes').textContent = projectNotes;
+            document.getElementById('pdf-total-price').textContent = formatEgp(state.lastCalculatedPrice);
+        }
+
+        function triggerPdfExport(mode) {
+            recalculateEstimate();
+            populatePdfSheet(mode);
+            showToast('جاري تجهيز ملف PDF بنفس شكل الموقع... اختر "حفظ بتنسيق PDF / Save as PDF"');
+            setTimeout(() => {
+                window.print();
+            }, 220);
+        }
+
+        function buildWhatsAppMessage(clientName, clientPhone, projectTitle, serverStatus, projectNotes) {
+            const typeObj = SITE_TYPES.find(t => t.id === state.selectedTypeId) || SITE_TYPES[0];
+            const chosenAddons = ADDONS.filter(a => state.selectedAddons.includes(a.id)).map(a => a.name);
+            const pagesText = getPagesLabel();
+
+            return [
+                'مرحباً ياسين (شركة CODEX)، هذا طلب موقع جديد:',
+                `• الاسم: ${clientName}`,
+                `• رقم العميل: ${clientPhone}`,
+                `• المشروع: ${projectTitle}`,
+                `• نوع الموقع: ${typeObj.name}`,
+                `• عدد الصفحات: ${pagesText}`,
+                `• المميزات: ${chosenAddons.length ? chosenAddons.join('، ') : 'بدون إضافات'}`,
+                `• التكلفة التقديرية (حد أدنى 5,000 ج.م): ${formatEgp(state.lastCalculatedPrice)}`,
+                `• السيرفرات: ${serverStatus} (نحن لا نعمل سيرفرات، وعمر معتز 01501079889 مرشح للسيرفرات ولا نعرف إن كان سيعملها أو كم سياخذ)`,
+                `• ملاحظات: ${projectNotes}`,
+                '• تنبيه: تم توليد ملف PDF بنفس شكل الموقع، ولا تنسَ إرفاق ملف الـ PDF في المحادثة.'
+            ].join('\n');
+        }
+
+        function sendSelectionWhatsAppToYassin() {
+            recalculateEstimate();
+            const clientName = document.getElementById('client-name').value.trim() || 'عميل جديد';
+            const clientPhone = document.getElementById('client-phone').value.trim() || 'غير مسجل';
+            const projectTitle = document.getElementById('project-title').value.trim() || 'طلب من حاسبة CODEX';
+            const serverStatus = document.getElementById('server-interest').value || 'لا أحتاج سيرفرات حالياً';
+            const projectNotes = document.getElementById('project-notes').value.trim() || 'لا توجد ملاحظات إضافية';
+
+            const msg = buildWhatsAppMessage(clientName, clientPhone, projectTitle, serverStatus, projectNotes);
+            const waUrl = `https://wa.me/${YASSIN_WA}?text=${encodeURIComponent(msg)}`;
+            showToast('سيتم فتح واتساب ياسين... لا تنسَ إرفاق ملف الـ PDF الذي تم توليده');
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
+        }
+
+        function handleOrderSubmit(event) {
+            event.preventDefault();
+            recalculateEstimate();
+            saveDraftToStorage();
+
+            const clientName = document.getElementById('client-name').value.trim();
+            const clientPhone = document.getElementById('client-phone').value.trim();
+            const projectTitle = document.getElementById('project-title').value.trim() || 'موقع جديد من CODEX';
+            const serverStatus = document.getElementById('server-interest').value;
+            const projectNotes = document.getElementById('project-notes').value.trim() || 'لا توجد ملاحظات إضافية';
+
+            populatePdfSheet('order');
+            showToast('تم تجهيز ملف PDF بنفس شكل الموقع... احفظه ثم أرفقه في واتساب ياسين');
+
+            const msg = buildWhatsAppMessage(clientName, clientPhone, projectTitle, serverStatus, projectNotes);
+            const waUrl = `https://wa.me/${YASSIN_WA}?text=${encodeURIComponent(msg)}`;
+
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => {
+                    window.open(waUrl, '_blank', 'noopener,noreferrer');
+                }, 450);
+            }, 250);
+        }
+
+        // تهيئة الصفحة عند التحميل
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('footer-year').textContent = new Date().getFullYear();
+            renderCalculatorControls();
+            renderComparisonTable();
+            renderFaq();
+            loadDraftFromStorage();
+            recalculateEstimate();
+        });
+    </script>
+</body>
+</html>
